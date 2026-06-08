@@ -1,0 +1,43 @@
+{
+  "coleto_version": "0.2.1",
+  "output_schema_version": "0.2.1",
+  "run_timestamp": "2026-06-08T17:24:09.392741+00:00",
+  "config": {
+    "dataset": "Doyle",
+    "version1": "Doyle-Mazarin_v1.txt",
+    "version2": "Doyle-Mazarin_v2.txt",
+    "language": "en",
+    "smoothing": true,
+    "levenshtein_cutoff": 5,
+    "transposition_threshold": 0.85,
+    "input_encoding": null
+  },
+  "input_files": {
+    "version1": {
+      "filename": "Doyle-Mazarin_v1.txt",
+      "sha256": "68bffcc764260594b3ed0874df1ac1b7df48266dbeb6eb727ca18a2874d846d0"
+    },
+    "version2": {
+      "filename": "Doyle-Mazarin_v2.txt",
+      "sha256": "cd4022c9890317673d4d77b71c93fe80d1a8d0b34fb947fe7687f35a99a57826"
+    }
+  },
+  "run_results": {
+    "total_sentences_v1": 6,
+    "num_differences": 27,
+    "num_transpositions": 0
+  },
+  "environment": {
+    "python_version": "3.13.2",
+    "platform": "macOS-26.4.1-arm64-arm-64bit-Mach-O",
+    "nltk_tokenizer": "punkt_tab",
+    "pandas_version": "3.0.1",
+    "numpy_version": "2.4.3",
+    "scipy_version": "1.17.1",
+    "Levenshtein_version": "0.27.3",
+    "charset-normalizer_version": "3.3.2",
+    "matplotlib_version": "3.10.8",
+    "PyYAML_version": "6.0.3",
+    "nltk_version": "3.9.4"
+  }
+}

@@ -1,0 +1,43 @@
+{
+  "coleto_version": "0.2.1",
+  "output_schema_version": "0.2.1",
+  "run_timestamp": "2026-06-08T17:24:23.248486+00:00",
+  "config": {
+    "dataset": "Schnitzler",
+    "version1": "Schnitzler-Brief_v1.txt",
+    "version2": "Schnitzler-Brief_v2.txt",
+    "language": "de",
+    "smoothing": true,
+    "levenshtein_cutoff": 5,
+    "transposition_threshold": 0.85,
+    "input_encoding": null
+  },
+  "input_files": {
+    "version1": {
+      "filename": "Schnitzler-Brief_v1.txt",
+      "sha256": "ecc988c10f9327076cbc0c6ae171670139f4fdf80bdabd1477169fe7aaa5157a"
+    },
+    "version2": {
+      "filename": "Schnitzler-Brief_v2.txt",
+      "sha256": "e49c86eea21396e82b7bec719f9a044aea141ec3d6fa30d7b3985a99e649f37c"
+    }
+  },
+  "run_results": {
+    "total_sentences_v1": 313,
+    "num_differences": 11,
+    "num_transpositions": 0
+  },
+  "environment": {
+    "python_version": "3.13.2",
+    "platform": "macOS-26.4.1-arm64-arm-64bit-Mach-O",
+    "nltk_tokenizer": "punkt_tab",
+    "pandas_version": "3.0.1",
+    "numpy_version": "2.4.3",
+    "scipy_version": "1.17.1",
+    "Levenshtein_version": "0.27.3",
+    "charset-normalizer_version": "3.3.2",
+    "matplotlib_version": "3.10.8",
+    "PyYAML_version": "6.0.3",
+    "nltk_version": "3.9.4"
+  }
+}

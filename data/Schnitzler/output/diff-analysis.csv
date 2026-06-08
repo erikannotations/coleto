@@ -1,0 +1,12 @@
+﻿itemid,v1_position,version1,version2,main-type,category,lev-dist,lev-dist-class,lendiff-chars,lendiff-words,target_position,similarity
+2_1,2,dunkel,schwarz,tbc,other,7,major,1,0,,
+39_1,39,5,fünf,numbers,script-identifiable,4,minor,3,0,,
+39_2,39,7,sieben,numbers,script-identifiable,6,major,5,0,,
+50_1,50,folgen.,folgen; vielleicht erwartet sie etwas dergleichen.,expansion,other,43,major,43,5,,
+51_1,51,Vielleicht erwartet sie etwas dergleichen.,,deletion,other,42,major,-42,-5,,
+56_1,56,Etwas,etwas,capitalization,script-identifiable,1,minor,0,0,,
+136_1,136,"merkwürdig,","merkwürdiger,",tbc,other,2,minor,2,0,,
+238_1,238,sollte!,sollte.,punctuation,script-identifiable,1,minor,0,0,,
+241_1,241,hell,helle,tbc,other,1,minor,1,0,,
+286_1,286,*Schuß*,Schuß,italics,script-identifiable,2,minor,-2,0,,
+294_1,294,Anti-pathie,Antipathie,hyphenation,script-identifiable,1,minor,-1,-1,,

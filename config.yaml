@@ -1,0 +1,10 @@
+working_directory: "."       # relative to project root (where run_coleto.py lives)
+dataset: Doyle               # folder name inside data/
+version1: Doyle-Mazarin_v1.txt   # filename of Version 1 (base/reference text)
+version2: Doyle-Mazarin_v2.txt   # filename of Version 2 (comparison text)
+language: en                 # en fr de cs da nl et fi el it nb pl pt ru sl es sv tr
+smoothing: True              # Savitzky-Golay smoothing on progression chart
+levenshtein_cutoff: 5        # major/minor classification threshold
+transposition_threshold: 0.85  # similarity cutoff; passages < 8 words excluded
+debug_diff_output: false     # writes diff_items_debug.json if true
+input_encoding:              # leave blank for auto-detection; e.g. cp1252

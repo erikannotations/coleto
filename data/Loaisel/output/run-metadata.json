@@ -1,0 +1,43 @@
+{
+  "coleto_version": "0.2.1",
+  "output_schema_version": "0.2.1",
+  "run_timestamp": "2026-06-08T17:24:21.612728+00:00",
+  "config": {
+    "dataset": "Loaisel",
+    "version1": "Loaisel_1779.txt",
+    "version2": "Loaisel_1793.txt",
+    "language": "fr",
+    "smoothing": true,
+    "levenshtein_cutoff": 5,
+    "transposition_threshold": 0.85,
+    "input_encoding": null
+  },
+  "input_files": {
+    "version1": {
+      "filename": "Loaisel_1779.txt",
+      "sha256": "10691266849839724f263b59035d8dc5f9c893fd5c5c78abfcf10ba9d5efa537"
+    },
+    "version2": {
+      "filename": "Loaisel_1793.txt",
+      "sha256": "277eec6bbda0809fbfcc29d20310ac6f24a4fc81ebd6f184e0b7c3985bf9cc4b"
+    }
+  },
+  "run_results": {
+    "total_sentences_v1": 1405,
+    "num_differences": 2445,
+    "num_transpositions": 0
+  },
+  "environment": {
+    "python_version": "3.13.2",
+    "platform": "macOS-26.4.1-arm64-arm-64bit-Mach-O",
+    "nltk_tokenizer": "punkt_tab",
+    "pandas_version": "3.0.1",
+    "numpy_version": "2.4.3",
+    "scipy_version": "1.17.1",
+    "Levenshtein_version": "0.27.3",
+    "charset-normalizer_version": "3.3.2",
+    "matplotlib_version": "3.10.8",
+    "PyYAML_version": "6.0.3",
+    "nltk_version": "3.9.4"
+  }
+}
