@@ -6,11 +6,11 @@ Coleto takes two similar but not identical versions of a text as input, identifi
 
 The following image demonstrates Coleto 0.2.1, showing the textual variation between a chapter of the self-published science fiction novel, *There is no Antimemetics Division*, by Sam Hughes, and the same chapter in the professionally released novel. As can be seen, the most major textual changes to this chapter occur near the chapter's end, where a large insertion occurs. Coleto also shows where minor, specific edits such as capitalization and punctuation (script-identifiable edits) occur:
 
-![Coleto progression visualization](https://raw.githubusercontent.com/erikannotations/coleto/docs/coleo_0.2.1_sample_image.png)
+![Coleto progression visualization](docs/coleto_0.2.1_sample_image.png)
 
 Coleto also generates a .csv spreadsheet of the differences between the texts. Here, the scholar can inspect the textual variation between the self-published and professionally released versions of this science fiction story more closely. Note how a character name changed, as well as a major insertion:
 
-![Coleto diff table](https://raw.githubusercontent.com/erikannotations/coleto/docs/coleto_0.2.1_difftable_sample.png)
+![Coleto diff table](docs/coleto_0.2.1_difftable_sample.png)
 
 Coleto has language support for texts in: English, French, German, Czech, Danish, Dutch, Estonian, Finnish, Greek, Italian, Norwegian, Polish, Portuguese, Russian, Slovene, Spanish, Swedish, Turkish. The sentence tokenizer has been systematically tested in English, French, and German; other supported languages use the same NLTK Punkt model but results should be verified on a short text sample.
 
