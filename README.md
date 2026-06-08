@@ -4,7 +4,7 @@ Coleto is a collation tool for the comparison of two variant texts, created for 
 
 Coleto takes two similar but not identical versions of a text as input, identifies all passages with differences between the two versions, attempts to describe and classify each difference, and visualizes the results. The first version of Coleto was applied in [Erik Ketzan and Christof Schöch, "Classifying and Contextualizing Edits in Variants with Coleto: Three Versions of Andy Weir's *The Martian*," *Digital Humanities Quarterly* 15:4 (2021)](http://digitalhumanities.org/dhq/vol/15/4/000579/000579.html).
 
-The following image demonstrates Coleto 0.2.1, showing the textual variation between a chapter of the self-published science fiction novel, *There is no Antimemetics Division*, by Sam Hughes, and the same chapter in the professionally released novel. As can be seen, the most major textual changes to this chapter occur near the chapter's end, where a large insertion occurs. Coleto also shows where minor, specific edits such as capitalization and punctuation (script-identifiable edits) occur:
+The following image demonstrates Coleto 0.2.1, showing the textual variation between a chapter of the self-published science fiction novel, *There Is No Antimemetics Division*, by Sam Hughes, and the same chapter in the professionally released novel. As can be seen, the most major textual changes to this chapter occur near the chapter's end, where a large insertion occurs. Coleto also shows where minor, specific edits such as capitalization and punctuation (script-identifiable edits) occur:
 
 ![Coleto progression visualization](docs/coleto_0.2.1_sample_image.png)
 
