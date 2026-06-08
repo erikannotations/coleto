@@ -8,7 +8,7 @@ The following image demonstrates Coleto 0.2.1, showing the textual variation bet
 
 ![Coleto progression visualization](docs/coleto_0.2.1_sample_image.png)
 
-Coleto also generates a .csv spreadsheet of the differences between the texts. Here, the scholar can inspect the textual variation between the self-published and professionally released versions of this science fiction story more closely. Note how a character name changed, as well as a major insertion:
+Coleto also generates a .csv spreadsheet of the differences between the texts. Here, the scholar can inspect the textual variation between the self-published and professionally released versions of this science fiction story more closely. Note how a character name changed, as well as two major insertions and a major condensation:
 
 ![Coleto diff table](docs/coleto_0.2.1_difftable_sample.png)
 
