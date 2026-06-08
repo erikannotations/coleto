@@ -28,7 +28,7 @@ For full requirements, installation, and instructions, see [HOWTO](https://githu
 
 ## What's new in v0.2.1
 
-Version 0.2.1 is a complete rewrite since v0.1.0. The core methodology — rule-based, classical methods, no machine learning — is unchanged.
+Version 0.2.1 is a complete rewrite of v0.1.0. The core methodology — rule-based, classical methods, no machine learning — is unchanged.
 
 **Pipeline**
 
