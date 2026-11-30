@@ -12,11 +12,8 @@ Step 1 — Preprocessing (preprocess):
   Returns a PreprocessResult with sentences in memory.
 
 Step 2 — Differencing (diff):
-  Aligns and diffs the two sentence lists using a three-pass approach:
-    Pass 1: sentence-level alignment via difflib.SequenceMatcher.
-    Pass 2: word-level diff within each changed sentence pair.
-    Pass 3: transposition detection — compares unmatched deletions against
-            unmatched insertions to identify moved passages.
+  Aligns sentences by normalized token keys, pairs revised sentences by
+  similarity, groups changed words into phrases and detects moved sentences.
   Returns (list[Edit], list[TranspositionPair]).
   Transpositions are a separate collection; they do not appear in the Edit list.
 
@@ -27,16 +24,16 @@ Part of coleto, see: https://github.com/dh-trier/coleto.
 import bisect
 import difflib
 import json
-import os
 import re
-import sys
-from dataclasses import dataclass
+import unicodedata
+from collections import Counter
+from dataclasses import dataclass, field
 from os.path import basename, join
 
 import nltk
 
 from coleto import ColetoInputError, ColetoNoDifferencesError
-from coleto.coleto_config import Config
+from coleto.coleto_config import Config, PAIRING_THRESHOLD, TRANSPOSITION_MIN_WORDS
 
 
 # =============================================================================
@@ -71,6 +68,9 @@ class PreprocessResult:
     sentences2: list[str]
     chapter_markers: dict[int, str]  # {1-based sentence index: chapter label}
     total_sentences: int              # len(sentences1), or 1 for empty-v1 edge case
+    # Zero-based sentence indices starting a paragraph, used to constrain merges.
+    paragraph_starts1: set[int] = field(default_factory=set)
+    paragraph_starts2: set[int] = field(default_factory=set)
 
 
 # =============================================================================
@@ -78,7 +78,7 @@ class PreprocessResult:
 # =============================================================================
 
 _CHAPTER_TAG_RE = re.compile(
-    r"^\s*\[CHAPTER:\s*(.+?)\s*\]\s*$",
+    r"^[^\S\n]*\[CHAPTER:[^\S\n]*(.+?)[^\S\n]*\][^\S\n]*$",
     re.MULTILINE | re.IGNORECASE,
 )
 
@@ -131,79 +131,46 @@ def _extract_chapter_markers(
     in the cleaned text to labels.
     """
     raw = _decode_file(filepath, encoding_hint)
-    tags = list(_CHAPTER_TAG_RE.finditer(raw))
-    if not tags:
-        text = re.sub("\n", " ", raw)
-        text = re.sub("  +", " ", text)
-        return [], text
-
-    markers_raw = [(m.end(), m.group(1)) for m in tags]
-    cleaned_raw = _CHAPTER_TAG_RE.sub("", raw)
-    cleaned_text = re.sub("\n", " ", cleaned_raw)
-    cleaned_text = re.sub("  +", " ", cleaned_text)
-
-    offset_shift = 0
-    markers_in_cleaned = []
-    for m, (raw_pos, label) in zip(tags, markers_raw):
-        offset_shift += len(m.group(0))
-        cleaned_pos = raw_pos - offset_shift
-        markers_in_cleaned.append((max(0, cleaned_pos), label))
-
-    return markers_in_cleaned, cleaned_text
+    markers = []
+    removed = 0
+    for tag in _CHAPTER_TAG_RE.finditer(raw):
+        markers.append((tag.start() - removed, tag.group(1)))
+        removed += tag.end() - tag.start()
+    return markers, _CHAPTER_TAG_RE.sub("", raw)
 
 
-def _map_markers_to_sentences(
-    markers_in_cleaned: list[tuple[int, str]],
-    cleaned_text: str,
-    sentences: list[str],
-) -> dict[int, str]:
-    if not markers_in_cleaned or not sentences:
-        return {}
-
+def _prepare_witness(filepath: str, language: str, encoding: str | None):
+    markers, text = _extract_chapter_markers(filepath, encoding)
+    sentences = []
+    paragraph_starts = set()
     offsets = []
-    pos = 0
-    for sent in sentences:
-        offsets.append(pos)
-        pos += len(sent) + 1
+    start = 0
+    for chunk in re.split(r"(\n{2,})", text):
+        if chunk.strip():
+            paragraph_starts.add(len(sentences))
+            flat = chunk.replace("\n", " ")
+            try:
+                parts = nltk.sent_tokenize(flat, language=language)
+            except LookupError as exc:
+                raise ColetoInputError(
+                    "NLTK sentence tokenizer data missing. Run: "
+                    "python -c \"import nltk; nltk.download('punkt_tab')\""
+                ) from exc
+            cursor = 0
+            for part in parts:
+                cursor = flat.index(part, cursor)
+                offsets.append(start + cursor)
+                sentences.append(" ".join(part.split()))
+                cursor += len(part)
+        start += len(chunk)
 
-    chapter_map: dict[int, str] = {}
-    for char_pos, label in markers_in_cleaned:
-        sent_idx = max(0, bisect.bisect_right(offsets, char_pos) - 1)
-        key = sent_idx + 1
-        if key in chapter_map:
-            print(f"Warning: two chapter markers map to sentence {key}; "
-                  f"keeping '{chapter_map[key]}', discarding '{label}'.")
-        else:
-            chapter_map[key] = label
-
-    return chapter_map
-
-
-def _sentence_split(filepath: str, text: str, language: str) -> list[str]:
-    fname = basename(filepath)
-    if not text.strip():
-        print(f"Note: {fname} is empty; treating it as a one-sided comparison.")
-        return []
-
-    try:
-        sentences = nltk.sent_tokenize(text, language=language)
-    except LookupError:
-        raise ColetoInputError(
-            "NLTK sentence tokenizer data not found.\n"
-            "Run: python -c \"import nltk; nltk.download('punkt_tab')\""
-        )
-
-    n = len(sentences)
-    if n > 5:
-        print(f"Looking good: {fname} has {n} sentences.")
-    elif n > 0:
-        print(f"Warning: are there really only {n} sentences in {fname}? "
-              "This tool works best with more text.")
-    else:
-        raise ColetoInputError(
-            f"No sentences found in {fname}. Is there text in your input files?"
-        )
-    return sentences
+    chapter_map = {}
+    for pos, label in markers:
+        index = bisect.bisect_left(offsets, pos)
+        if index < len(sentences):
+            chapter_map.setdefault(index + 1, label)
+    print(f"{basename(filepath)}: {len(sentences)} sentences.")
+    return sentences, paragraph_starts, chapter_map
 
 
 _LANGUAGE_MAP = {
@@ -237,11 +204,8 @@ def preprocess(config: Config) -> PreprocessResult:
     enc = config.input_encoding
 
     # v1: extract chapter markers, split sentences
-    markers1, text1 = _extract_chapter_markers(config.input_file1, enc)
-    sentences1 = _sentence_split(config.input_file1, text1, language)
+    sentences1, starts1, chapter_markers = _prepare_witness(config.input_file1, language, enc)
     _save_sentences(sentences1, config.sentences_file1)
-
-    chapter_markers = _map_markers_to_sentences(markers1, text1, sentences1)
     if chapter_markers:
         print(f"Chapter markers found: {len(chapter_markers)} "
               f"({list(chapter_markers.values())})")
@@ -253,20 +217,21 @@ def preprocess(config: Config) -> PreprocessResult:
                   f, ensure_ascii=False, indent=2)
 
     # v2: extract markers only to clean the text (v2 markers are discarded)
-    _, text2 = _extract_chapter_markers(config.input_file2, enc)
-    sentences2 = _sentence_split(config.input_file2, text2, language)
+    sentences2, starts2, _ = _prepare_witness(config.input_file2, language, enc)
     _save_sentences(sentences2, config.sentences_file2)
 
     # total_sentences is the v1 length; provides one virtual position for empty-v1
     num1 = len(sentences1)
     num2 = len(sentences2)
-    total_sentences = max(num1, 1) if num1 == 0 and num2 > 0 else num1
+    total_sentences = max(num1, int(num2 > 0))
 
     return PreprocessResult(
         sentences1=sentences1,
         sentences2=sentences2,
         chapter_markers=chapter_markers,
         total_sentences=total_sentences,
+        paragraph_starts1=starts1,
+        paragraph_starts2=starts2,
     )
 
 
@@ -274,229 +239,167 @@ def preprocess(config: Config) -> PreprocessResult:
 # Differencing — Pass 1: sentence-level alignment
 # =============================================================================
 
-def _align_sentences(sentences1: list[str], sentences2: list[str]):
-    # autojunk=False: short repeated phrases (dialogue tags) must not be
-    # silently excluded from alignment in literary prose.
-    matcher = difflib.SequenceMatcher(None, sentences1, sentences2, autojunk=False)
-    return matcher.get_opcodes()
+def _is_punctuation(char: str) -> bool:
+    return unicodedata.category(char).startswith("P")
 
 
-# =============================================================================
-# Differencing — Pass 2: word-level diff within changed pairs
-# =============================================================================
-
-def _tokenize(text: str) -> list[str]:
-    return re.findall(r"\S+", text)
-
-
-def _word_level_diff(sent1: str, sent2: str) -> list[tuple[str, str]]:
-    words1 = _tokenize(sent1)
-    words2 = _tokenize(sent2)
-    matcher = difflib.SequenceMatcher(None, words1, words2, autojunk=False)
-    pairs = []
-    for tag, i1, i2, j1, j2 in matcher.get_opcodes():
-        if tag == "equal":
-            continue
-        pairs.append((" ".join(words1[i1:i2]), " ".join(words2[j1:j2])))
-    return pairs
+def _token_key(word: str) -> str:
+    word = unicodedata.normalize("NFC", word)
+    lo, hi = 0, len(word)
+    while lo < hi and _is_punctuation(word[lo]):
+        lo += 1
+    while hi > lo and _is_punctuation(word[hi - 1]):
+        hi -= 1
+    return word[lo:hi].lower() or word
 
 
-# =============================================================================
-# Differencing — Pass 3: transposition detection
-# =============================================================================
-
-def _jaccard(set1: set, set2: set) -> float:
-    if not set1 and not set2:
-        return 1.0
-    if not set1 or not set2:
-        return 0.0
-    return len(set1 & set2) / len(set1 | set2)
+def _sentence_keys(sentences):
+    return [tuple(_token_key(w) for w in sentence.split()) for sentence in sentences]
 
 
-# Passages shorter than this word count are excluded from transposition matching
-# to avoid false positives from short repeated phrases.
-_TRANSPOSITION_MIN_WORDS = 8
+# Tie priority is part of the shared model. During traceback a preference
+# for an insertion puts an unmatched deletion first in reading order.
+_BEADS = ((1, 1), (0, 1), (1, 0), (2, 1), (1, 2))
 
 
-def _detect_transpositions(
-    deleted_blocks: list[dict],
-    inserted_blocks: list[dict],
-    threshold: float,
-) -> tuple[list[dict], set[str], set[str]]:
-    transpositions = []
-    matched_del_ids: set[str] = set()
-    matched_ins_ids: set[str] = set()
+def _pair_block(a, b, i1, i2, j1, j2, starts1, starts2):
+    """Choose ordered sentence pairs, splits, merges and gaps inside one block."""
+    m, n = i2 - i1, j2 - j1
+    if not m or not n:
+        return [(1, 0)] * m + [(0, 1)] * n
+    # Only two preceding score rows are needed. Store one byte per cell
+    # for traceback on long rewritten passages.
+    scores = [[0.0] * (n + 1) for _ in range(3)]
+    back = [bytearray(n + 1) for _ in range(m + 1)]
+    back[0][1:] = bytes([1]) * n
+    for i in range(1, m + 1):
+        back[i][0] = 2
+        for j in range(1, n + 1):
+            best = float("-inf")
+            for code, (da, db) in enumerate(_BEADS):
+                if i < da or j < db:
+                    continue
+                gain = 0.0
+                if da and db:
+                    ia, jb = i1 + i - 1, j1 + j - 1
+                    if (da == 2 and ia in starts1) or (db == 2 and jb in starts2):
+                        continue
+                    left = a[ia] if da == 1 else a[ia - 1] + a[ia]
+                    right = b[jb] if db == 1 else b[jb - 1] + b[jb]
+                    matcher = difflib.SequenceMatcher(None, left, right, autojunk=False)
+                    if matcher.real_quick_ratio() < PAIRING_THRESHOLD or matcher.quick_ratio() < PAIRING_THRESHOLD:
+                        continue
+                    similarity = matcher.ratio()
+                    if similarity < PAIRING_THRESHOLD:
+                        continue
+                    gain = (similarity - PAIRING_THRESHOLD) * (len(left) + len(right))
+                score = scores[(i - da) % 3][j - db] + gain
+                if score > best:
+                    best = score
+                    back[i][j] = code
+            scores[i % 3][j] = best
 
-    def _cache(text):
-        words = _tokenize(text)
-        return len(words), {w.lower() for w in words}
+    beads = []
+    i, j = m, n
+    while i or j:
+        da, db = _BEADS[back[i][j]]
+        beads.append((da, db))
+        i -= da
+        j -= db
+    beads.reverse()
+    return beads
 
-    del_cache = {d["itemid"]: _cache(d["version1"]) for d in deleted_blocks}
-    ins_cache = {i["itemid"]: _cache(i["version2"]) for i in inserted_blocks}
 
-    for d in deleted_blocks:
-        if d["itemid"] in matched_del_ids:
-            continue
-        d_count, d_words = del_cache[d["itemid"]]
-        if d_count < _TRANSPOSITION_MIN_WORDS:
-            continue
-        for ins in inserted_blocks:
-            if ins["itemid"] in matched_ins_ids:
+def _word_edits(words1, words2, keys1, keys2):
+    """Yield maximal changed runs, split only by verbatim matching tokens."""
+    matcher = difflib.SequenceMatcher(None, keys1, keys2, autojunk=False)
+    start1 = start2 = 0
+    for i, j, size in matcher.get_matching_blocks():
+        for offset in range(size):
+            x, y = i + offset, j + offset
+            if words1[x] == words2[y]:
+                if x > start1 or y > start2:
+                    yield start1, x, " ".join(words1[start1:x]), " ".join(words2[start2:y])
+                start1, start2 = x + 1, y + 1
+    if start1 < len(words1) or start2 < len(words2):
+        yield start1, len(words1), " ".join(words1[start1:]), " ".join(words2[start2:])
+
+
+def _detect_transpositions(deleted: list[Edit], inserted: list[Edit], threshold: float):
+    def candidates(edits, side):
+        for edit in edits:
+            words = getattr(edit, side).split()
+            if len(words) >= TRANSPOSITION_MIN_WORDS:
+                yield edit, {_token_key(word) for word in words}
+
+    targets = list(candidates(inserted, "version2"))
+    matched = set()
+    moves = []
+    for source, a in candidates(deleted, "version1"):
+        for target, b in targets:
+            if target.itemid in matched:
                 continue
-            i_count, i_words = ins_cache[ins["itemid"]]
-            if i_count < _TRANSPOSITION_MIN_WORDS:
-                continue
-            sim = _jaccard(d_words, i_words)
-            if sim >= threshold:
-                transpositions.append({
-                    "del_itemid": d["itemid"],
-                    "ins_itemid": ins["itemid"],
-                    "similarity": round(sim, 3),
-                    "del_position": d["src_position"],
-                    "ins_position": ins["src_position"],
-                })
-                matched_del_ids.add(d["itemid"])
-                matched_ins_ids.add(ins["itemid"])
+            similarity = len(a & b) / len(a | b)
+            if similarity >= threshold:
+                moves.append(TranspositionPair(
+                    source.itemid, source.v1_position, target.v1_position,
+                    source.version1, target.version2, round(similarity, 3),
+                ))
+                matched.update((source.itemid, target.itemid))
                 break
-
-    return transpositions, matched_del_ids, matched_ins_ids
-
-
-# =============================================================================
-# Differencing — assembly
-# =============================================================================
-
-def _itemid_to_position(itemid: str) -> int:
-    """Extracts the v1-anchored sentence index from an itemid string."""
-    return int(itemid.split("_")[0])
+    return moves, matched
 
 
-def _build_diff_items(
-    sentences1: list[str],
-    sentences2: list[str],
-    opcodes,
-    threshold: float,
-) -> tuple[list[Edit], list[TranspositionPair]]:
-    """
-    Assembles Edit and TranspositionPair objects from sentence-level opcodes.
+def _build_diff_items(prep: PreprocessResult, threshold: float):
+    a, b = _sentence_keys(prep.sentences1), _sentence_keys(prep.sentences2)
+    matcher = difflib.SequenceMatcher(None, a, b, autojunk=False)
+    edits = []
+    deleted, inserted = [], []
+    word_counts, ins_counts = Counter(), Counter()
 
-    All positions are v1-anchored (1-based indices into sentences1).
-    Transpositions are returned as a separate list and do NOT appear in edits.
-    """
-    raw_items: list[dict] = []
-    deleted_blocks: list[dict] = []
-    inserted_blocks: list[dict] = []
-    insertion_counters: dict[int, int] = {}
-
-    for tag, i1, i2, j1, j2 in opcodes:
+    for tag, i, i2, j, j2 in matcher.get_opcodes():
         if tag == "equal":
-            continue
+            beads = [(1, 1)] * (i2 - i)
+        else:
+            beads = _pair_block(a, b, i, i2, j, j2, prep.paragraph_starts1, prep.paragraph_starts2)
+        for da, db in beads:
+            pos = i + 1
+            if not da:
+                pos = max(i, 1)
+                ins_counts[pos] += 1
+                itemid = f"{pos}_ins{ins_counts[pos]}"
+                text = prep.sentences2[j]
+                edit = Edit(itemid, pos, "", text, "insert")
+                edits.append(edit)
+                inserted.append(edit)
+            elif not db:
+                word_counts[pos] += 1
+                itemid = f"{pos}_{word_counts[pos]}"
+                text = prep.sentences1[i]
+                edit = Edit(itemid, pos, text, "", "delete")
+                edits.append(edit)
+                deleted.append(edit)
+            elif da != 1 or db != 1 or prep.sentences1[i] != prep.sentences2[j]:
+                left = " ".join(prep.sentences1[i:i + da]).split()
+                right = " ".join(prep.sentences2[j:j + db]).split()
+                keys1 = a[i] if da == 1 else a[i] + a[i + 1]
+                keys2 = b[j] if db == 1 else b[j] + b[j + 1]
+                for start, end, v1, v2 in _word_edits(left, right, keys1, keys2):
+                    # Anchor a changed phrase on its first A token. A word
+                    # insertion uses the first A sentence of the bead.
+                    pos = i + 1 + int(da == 2 and start < end and start >= len(a[i]))
+                    word_counts[pos] += 1
+                    kind = "replace"
+                    if not v1:
+                        kind = "insert"
+                    elif not v2:
+                        kind = "delete"
+                    edits.append(Edit(f"{pos}_{word_counts[pos]}", pos, v1, v2, kind))
+            i += da
+            j += db
 
-        if tag == "replace":
-            block1 = sentences1[i1:i2]
-            block2 = sentences2[j1:j2]
-
-            for k, (s1, s2) in enumerate(zip(block1, block2)):
-                v1_pos = i1 + k + 1
-                pairs = _word_level_diff(s1, s2)
-                if not pairs and s1 != s2:
-                    pairs = [(s1, s2)]
-                for item_number, (w1, w2) in enumerate(pairs, start=1):
-                    raw_items.append({
-                        "itemid": f"{v1_pos}_{item_number}",
-                        "v1_position": v1_pos,
-                        "version1": w1,
-                        "version2": w2,
-                        "diff_type": "replace",
-                    })
-
-            shorter = min(len(block1), len(block2))
-
-            for k, extra in enumerate(block1[shorter:]):
-                v1_pos = i1 + shorter + k + 1
-                itemid = f"{v1_pos}_1"
-                raw_items.append({
-                    "itemid": itemid, "v1_position": v1_pos,
-                    "version1": extra, "version2": "", "diff_type": "delete",
-                })
-                deleted_blocks.append({
-                    "itemid": itemid, "version1": extra, "src_position": v1_pos,
-                })
-
-            boundary = max(1, i2)
-            for extra in block2[shorter:]:
-                n = insertion_counters.get(boundary, 0) + 1
-                insertion_counters[boundary] = n
-                itemid = f"{boundary}_ins{n}"
-                raw_items.append({
-                    "itemid": itemid, "v1_position": boundary,
-                    "version1": "", "version2": extra, "diff_type": "insert",
-                })
-                inserted_blocks.append({
-                    "itemid": itemid, "version2": extra, "src_position": boundary,
-                })
-
-        elif tag == "delete":
-            for k, sent in enumerate(sentences1[i1:i2]):
-                v1_pos = i1 + k + 1
-                itemid = f"{v1_pos}_1"
-                raw_items.append({
-                    "itemid": itemid, "v1_position": v1_pos,
-                    "version1": sent, "version2": "", "diff_type": "delete",
-                })
-                deleted_blocks.append({
-                    "itemid": itemid, "version1": sent, "src_position": v1_pos,
-                })
-
-        elif tag == "insert":
-            boundary = max(1, i1)
-            for sent in sentences2[j1:j2]:
-                n = insertion_counters.get(boundary, 0) + 1
-                insertion_counters[boundary] = n
-                itemid = f"{boundary}_ins{n}"
-                raw_items.append({
-                    "itemid": itemid, "v1_position": boundary,
-                    "version1": "", "version2": sent, "diff_type": "insert",
-                })
-                inserted_blocks.append({
-                    "itemid": itemid, "version2": sent, "src_position": boundary,
-                })
-
-    raw_trans, matched_del_ids, matched_ins_ids = _detect_transpositions(
-        deleted_blocks, inserted_blocks, threshold
-    )
-
-    matched_ids = matched_del_ids | matched_ins_ids
-
-    # Edits: exclude items that were reclassified as transpositions
-    edits = [
-        Edit(
-            itemid=item["itemid"],
-            v1_position=item["v1_position"],
-            version1=item["version1"],
-            version2=item["version2"],
-            diff_type=item["diff_type"],
-        )
-        for item in raw_items
-        if item["itemid"] not in matched_ids
-    ]
-
-    # Transpositions: one TranspositionPair per matched deletion/insertion pair
-    del_dict = {d["itemid"]: d for d in deleted_blocks}
-    ins_dict = {i["itemid"]: i for i in inserted_blocks}
-    transpositions = [
-        TranspositionPair(
-            source_itemid=t["del_itemid"],
-            source_position=t["del_position"],
-            target_position=t["ins_position"],
-            source_text=del_dict[t["del_itemid"]]["version1"],
-            target_text=ins_dict[t["ins_itemid"]]["version2"],
-            similarity=t["similarity"],
-        )
-        for t in raw_trans
-    ]
-
-    return edits, transpositions
+    moves, matched = _detect_transpositions(deleted, inserted, threshold)
+    return [e for e in edits if e.itemid not in matched], moves
 
 
 def _report_counts(edits: list[Edit], transpositions: list[TranspositionPair]) -> None:
@@ -542,14 +445,11 @@ def _save_debug_dump(
 
 def diff(config: Config, prep: PreprocessResult) -> tuple[list[Edit], list[TranspositionPair]]:
     """
-    Runs the three-pass diff on the preprocessed sentences.
+    Runs the shared alignment model on the preprocessed sentences.
     Returns (edits, transpositions) — transpositions are NOT included in edits.
     """
     print("\n== coleto: running text diff. ==")
-    opcodes = _align_sentences(prep.sentences1, prep.sentences2)
-    edits, transpositions = _build_diff_items(
-        prep.sentences1, prep.sentences2, opcodes, config.transposition_threshold
-    )
+    edits, transpositions = _build_diff_items(prep, config.transposition_threshold)
     _report_counts(edits, transpositions)
     if config.debug_diff_output:
         _save_debug_dump(edits, transpositions, config.output_directory)

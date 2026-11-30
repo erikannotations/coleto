@@ -92,11 +92,11 @@ You will need two `.txt` files of your variant texts — plain text, one file pe
 
 Coleto can also run a one-sided comparison where one of the two input files is intentionally empty. This is useful for documenting a text section that exists only in one version, such as a chapter that was entirely added or entirely removed. If Version 1 is empty, all Version 2 content is classified as insertions; if Version 2 is empty, all Version 1 content is classified as deletions. Use this deliberately: an unintentionally empty file usually means the wrong input file was selected.
 
-Coleto comes with three sample datasets in `data/`: Arthur Conan Doyle (English), Joseph Marie Loaisel de Tréogate (French), and Arthur Schnitzler (German). You can run these immediately without any preparation to verify your installation.
+Coleto comes with four sample datasets in `data/`: Mary Shelley (English), Arthur Conan Doyle (English), Joseph Marie Loaisel de Tréogate (French), and Arthur Schnitzler (German). You can run these immediately without any preparation to verify your installation.
 
 To use your own texts:
 
-1. Create a new directory inside `data/` and give it a name (e.g. `Frankenstein`).
+1. Create a new directory inside `data/` and give it a name (e.g. `MyDataset`).
 2. Inside that directory, create two subdirectories: `input` and `output`.
 3. Place your two `.txt` files inside `input/`.
 
@@ -251,13 +251,11 @@ You may not be running Python from the virtual environment. Activate it first (`
 ### The pipeline
 
 1. **`coleto_config`** — loads `config.yaml`, validates parameters, generates all file paths, and writes `run-metadata.json` at the end of the run.
-2. **`coleto_diff`** — preprocesses the input texts and performs the three-pass diff:
-   - *Preprocessing*: reads the input files, extracts any chapter tags, and splits the text into one sentence per line using NLTK's language-aware Punkt tokenizer.
-   - *Pass 1 — Sentence alignment*: aligns the two sentence lists using `difflib.SequenceMatcher`. This prevents alignment drift caused by large insertions or deletions.
-   - *Pass 2 — Word-level diff*: for each pair of changed sentences, a second pass identifies the specific changed word spans.
-   - *Pass 3 — Transposition detection*: compares unmatched deletion blocks against unmatched insertion blocks. Pairs above the similarity threshold are reclassified as transpositions.
+2. **`coleto_diff`** extracts chapter tags and splits paragraphs into sentences with NLTK Punkt. It aligns sentences by normalized token keys, then pairs revised sentences by similarity (minimum 0.4), including splits and merges within paragraphs. Each consecutive stretch of changed words in a pair becomes one edit. Unpaired sentences become insertions or deletions. Whole sentences of at least eight tokens can be paired as a transposition when their token sets reach the configured Jaccard similarity. [Shared alignment rules](../ALIGNMENT.md)
 3. **`coleto_analyze`** — applies rule-based classification to each diff item (see below), then computes the Levenshtein distance statistics and frequency counts used by the visualizations.
 4. **`coleto_viz`** — renders the progression chart and the distribution bar charts as SVG files with PNG companions. The progression chart shows edit distance for non-script-identifiable, non-transposition edits as blue bars and sentences with script-identifiable edits as red baseline ticks. Transpositions are included in the CSV/statistics outputs and distribution charts, but not in the progression chart. If `smoothing` is enabled, the progression chart uses an adaptive Savitzky-Golay window for the bar series, preserving local edit spikes in shorter chapter-level runs while still making longer full-text charts easier to read.
+
+The progression and simple-statistics files retain a dedicated `structural` series for moved sentences. Their `other` totals exclude moves so the series can be summed.
 
 ### The analysis step
 
@@ -290,12 +288,13 @@ Each difference is assigned a `main-type` (the specific rule that matched) and a
 | `punctuation` | script-identifiable | Strings differ only in punctuation |
 | `hyphenation` | script-identifiable | Strings differ only in hyphenation (e.g. `mark-up` vs `markup`) |
 | `numbers` | script-identifiable | Difference changes numeric content, including short digit-to-word changes |
+| `combined` | script-identifiable | Combination of case, spacing, italic-marker or punctuation changes |
 | `insertion` | other | String 1 is empty (new content in Version 2) |
 | `deletion` | other | String 2 is empty (content removed in Version 2) |
-| `condensation` | other | String 2 is at least 3 characters shorter than String 1 |
-| `expansion` | other | String 2 is at least 3 characters longer than String 1 |
-| `tbc` | other | No rule matched; requires human review |
-| `transposition` | structural | The passage appears to have moved within the text. Each transposition is one row: `version1` holds the source text, `version2` holds the target text, and `target_position` records where the passage appears in v2. |
+| `condensation` | other | String 2 is more than 3 characters shorter than String 1 |
+| `expansion` | other | String 2 is more than 3 characters longer than String 1 |
+| `substitution` | other | Replacement of similar length after the preceding rules have been tried |
+| `transposition` | other | The passage appears to have moved within the text. Each transposition is one row: `version1` holds the source text, `version2` holds the target text, and `target_position` records where the passage appears in v2. |
 
 ---
 

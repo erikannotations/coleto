@@ -19,3 +19,7 @@ This sample dataset is based on a novel by French author Loaisel de Tréogate, w
 This sample dataset is based on a brief piece of narrative fiction, "Der letzte Brief eines Literaten", by Arthur Schnitzler, in German. 
 
 Source: TextGrid Repository (2012). Schnitzler, Arthur. Erzählungen. Der letzte Brief eines Literaten. Der letzte Brief eines Literaten. Digitale Bibliothek. TextGrid. https://hdl.handle.net/11858/00-1734-0000-0004-D9AB-D 
+
+## Frankenstein sample data (English)
+
+Mary Shelley's 1818 edition is Version 1 (A), and the revised 1831 edition is Version 2 (B). Both full texts use the same paragraph-reflowed transcriptions as Collatus. [1818 source, Project Gutenberg #41445](https://www.gutenberg.org/ebooks/41445) · [1831 source, Project Gutenberg #42324](https://www.gutenberg.org/ebooks/42324)

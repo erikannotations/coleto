@@ -30,7 +30,9 @@ import yaml
 from coleto import ColetoConfigError
 
 COLETO_VERSION = "0.2.1"
-OUTPUT_SCHEMA_VERSION = "0.2.1"
+OUTPUT_SCHEMA_VERSION = "0.2.2"
+PAIRING_THRESHOLD = 0.4
+TRANSPOSITION_MIN_WORDS = 8
 
 # Languages with a Punkt tokenizer model shipped by NLTK.
 SUPPORTED_LANGUAGES = {
@@ -275,6 +277,7 @@ def write_metadata(config: Config, analysis_result) -> None:
     metadata = {
         "coleto_version": COLETO_VERSION,
         "output_schema_version": OUTPUT_SCHEMA_VERSION,
+        "alignment_model": "Coleto/Collatus 0.2",
         "run_timestamp": datetime.now(timezone.utc).isoformat(),
         "config": {
             "dataset": config.dataset,
@@ -283,6 +286,8 @@ def write_metadata(config: Config, analysis_result) -> None:
             "language": config.language,
             "smoothing": config.smoothing,
             "levenshtein_cutoff": config.levenshtein_cutoff,
+            "sentence_pairing_threshold": PAIRING_THRESHOLD,
+            "transposition_min_words": TRANSPOSITION_MIN_WORDS,
             "transposition_threshold": config.transposition_threshold,
             "input_encoding": config.input_encoding,
         },

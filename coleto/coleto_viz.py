@@ -188,7 +188,7 @@ def _distribution_viz(config: Config, result: AnalysisResult) -> None:
 
     # Chart 1: script-identifiable types
     script_types = ["italics", "whitespace", "hyphenation",
-                    "capitalization", "punctuation", "numbers"]
+                    "capitalization", "punctuation", "numbers", "combined"]
     script_values = [
         int(stats.loc[t, "values"]) if t in stats.index else 0
         for t in script_types
@@ -203,7 +203,7 @@ def _distribution_viz(config: Config, result: AnalysisResult) -> None:
 
     # Chart 2: semantically open + structural types (from pivot table)
     keys = [
-        ("to be confirmed - all", "tbc", "sums"),
+        ("substitution - all", "substitution", "sums"),
         ("condensation - minor", "condensation", "minor"),
         ("expansion - minor", "expansion", "minor"),
         ("condensation - major", "condensation", "major"),

@@ -4,13 +4,17 @@ Coleto is a collation tool for the comparison of two variant texts, created for 
 
 Coleto takes two similar but not identical versions of a text as input, identifies all passages with differences between the two versions, attempts to describe and classify each difference, and visualizes the results. The first version of Coleto was applied in [Erik Ketzan and Christof Schöch, "Classifying and Contextualizing Edits in Variants with Coleto: Three Versions of Andy Weir's *The Martian*," *Digital Humanities Quarterly* 15:4 (2021)](http://digitalhumanities.org/dhq/vol/15/4/000579/000579.html).
 
-The following image demonstrates Coleto 0.2.1, showing the textual variation between a chapter of the self-published science fiction novel, *There Is No Antimemetics Division*, by Sam Hughes, and the same chapter in the professionally released novel. As can be seen, the most major textual changes to this chapter occur near the chapter's end, where a large insertion occurs. Coleto also shows where minor, specific edits such as capitalization and punctuation (script-identifiable edits) occur:
+Coleto identifies 2,706 differences between the included 1818 and 1831 editions of Mary Shelley’s *Frankenstein*, including their front matter. The chart follows the sentences of the 1818 edition from left to right. Blue peaks show where the editions diverge most by smoothed edit distance. Red marks locate sentences with script-identifiable changes such as punctuation and capitalization.
 
-![Coleto progression visualization](docs/coleto_0.2.1_sample_image.png)
+![Edit distance across Frankenstein, with the 1818 edition as the reference and 1831 as the comparison](docs/frankenstein-progression.png)
 
-Coleto also generates a .csv spreadsheet of the differences between the texts. Here, the scholar can inspect the textual variation between the self-published and professionally released versions of this science fiction story more closely. Note how a character name changed, as well as two major insertions and a major condensation:
+The CSV lets readers inspect individual edits. These selected title-page rows show how the punctuation of the title changed and how the later edition names Shelley as the author.
 
-![Coleto diff table](docs/coleto_0.2.1_difftable_sample.png)
+| 1818 edition | 1831 edition | Coleto classification |
+| --- | --- | --- |
+| FRANKENSTEIN; | FRANKENSTEIN: | punctuation |
+| IN THREE VOLUMES. | | deletion |
+| | BY MARY W. SHELLEY. | insertion |
 
 Coleto has language support for texts in: English, French, German, Czech, Danish, Dutch, Estonian, Finnish, Greek, Italian, Norwegian, Polish, Portuguese, Russian, Slovene, Spanish, Swedish, Turkish. The sentence tokenizer has been systematically tested in English, French, and German; other supported languages use the same NLTK Punkt model but results should be verified on a short text sample.
 
@@ -24,7 +28,13 @@ or
 
 2) to work directly with the Python scripts, the users adjusts the `config.yaml` file to point Coleto to the correct folder and language, then runs a single command (run_coleto.py).
 
-For full requirements, installation, and instructions, see [HOWTO](https://github.com/erikannotations/coleto_0.2.0/blob/main/docs/HOWTO.md).
+For full requirements and installation instructions, see the [user guide](docs/HOWTO.md).
+
+## Comparing Frankenstein
+
+Select `Frankenstein` as the dataset, `Frankenstein_1818.txt` as Version 1, `Frankenstein_1831.txt` as Version 2, and `en` as the language in the notebook or in `config.yaml`. The two complete editions are included in [the sample dataset](data/Frankenstein/input).
+
+Coleto shares its alignment model with Collatus. It pairs revised sentences by similarity, handles sentence splits and merges, and groups consecutive changed words into one edit. In new results, `combined` covers multiple typographical changes, `substitution` replaces the historical `tbc` label, and transpositions have category `other`. See the [alignment rules and benchmark counts](ALIGNMENT.md).
 
 ## What's new in v0.2.1
 
