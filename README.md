@@ -4,7 +4,7 @@ Coleto is a collation tool for the comparison of two variant texts, created for 
 
 Coleto takes two similar but not identical versions of a text as input, identifies all passages with differences between the two versions, attempts to describe and classify each difference, and visualizes the results. The first version of Coleto was applied in [Erik Ketzan and Christof Schöch, "Classifying and Contextualizing Edits in Variants with Coleto: Three Versions of Andy Weir's *The Martian*," *Digital Humanities Quarterly* 15:4 (2021)](http://digitalhumanities.org/dhq/vol/15/4/000579/000579.html).
 
-Coleto identifies 2,706 differences between the included 1818 and 1831 editions of Mary Shelley’s *Frankenstein*, including their front matter. The chart follows the sentences of the 1818 edition from left to right. Blue peaks show where the editions diverge most by smoothed edit distance. Red marks locate sentences with script-identifiable changes such as punctuation and capitalization.
+Coleto identifies 1,944 differences between the included 1818 and 1831 editions of Mary Shelley’s *Frankenstein*, including their front matter. The demo uses straight quotation marks and apostrophes in both texts. The chart follows the sentences of the 1818 edition from left to right. Blue peaks show where the editions diverge most by smoothed edit distance. Red marks locate sentences with script-identifiable changes such as punctuation and capitalization.
 
 ![Edit distance across Frankenstein, with the 1818 edition as the reference and 1831 as the comparison](docs/frankenstein-progression.png)
 
