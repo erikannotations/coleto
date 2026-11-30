@@ -2,7 +2,7 @@
 
 <img src="docs/coleto_logo.png" alt="Coleto logo" width="144" height="144">
 
-Coleto is a collation tool for the comparison of two variant texts, created for the purpose of Computational Literary Studies, where texts may exist in more than one version and it is of interest to compare them systematically.
+Coleto is a collation tool in Python for the comparison of two variant texts, created for digital humanities research. For users desiring a collation app with no coding involved, please try the [Collatus app](https://github.com/erikannotations/collatus-app).
 
 Coleto takes two similar but not identical versions of a text as input, identifies all passages with differences between the two versions, attempts to describe and classify each difference, and visualizes the results. The first version of Coleto was applied in [Erik Ketzan and Christof Schöch, "Classifying and Contextualizing Edits in Variants with Coleto: Three Versions of Andy Weir's *The Martian*," *Digital Humanities Quarterly* 15:4 (2021)](http://digitalhumanities.org/dhq/vol/15/4/000579/000579.html).
 
