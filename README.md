@@ -43,7 +43,7 @@ Select `Frankenstein` as the dataset, `Frankenstein_1818.txt` as Version 1, `Fra
 
 ## What's new in v0.2.2
 
-Coleto now shares its alignment model with Collatus. It pairs revised sentences by similarity, handles sentence splits and merges, and groups consecutive changed words into one edit. In new results, `combined` covers multiple typographical changes, `substitution` replaces the historical `tbc` label, and transpositions have category `other`. See the [alignment rules and benchmark counts](ALIGNMENT.md).
+Coleto now shares its alignment model with [Collatus](https://github.com/erikannotations/collatus-app). It pairs revised sentences by similarity, handles sentence splits and merges, and groups consecutive changed words into one edit. In new results, `combined` covers multiple typographical changes, `substitution` replaces the historical `tbc` label, and transpositions have category `other`. See the [alignment rules and benchmark counts](ALIGNMENT.md).
 
 ## Changes in v0.2.1
 
