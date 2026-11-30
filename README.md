@@ -21,7 +21,7 @@ Coleto has language support for texts in: English, French, German, Czech, Danish
 ## Publications using Coleto
 
 - Koeser, Rebecca Sutton, Mary Naydan, Laure Thompson, and Meredith Martin. “Princeton Prosody, from Archive to Dataset.” *Journal of Cultural Analytics* 11, no. 4 (2026). [DOI 10.22148/jca.1431](https://doi.org/10.22148/jca.1431).
-- Ketzan, Erik, and Christof Schöch. “Classifying and Contextualizing Edits in Variants with Coleto: Three Versions of Andy Weir’s *The Martian*.” *Digital Humanities Quarterly* 15, no. 4 (2021), article 000579. [DOI 10.63744/a677sf4c5m6j](https://doi.org/10.63744/a677sf4c5m6j). [Full text](https://dhq.digitalhumanities.org/vol/15/4/000579/000579.html).
+- Ketzan, Erik, and Christof Schöch. “Classifying and Contextualizing Edits in Variants with Coleto: Three Versions of Andy Weir’s *The Martian*.” *Digital Humanities Quarterly* 15, no. 4 (2021). [DOI 10.63744/a677sf4c5m6j](https://doi.org/10.63744/a677sf4c5m6j). [Full text](https://dhq.digitalhumanities.org/vol/15/4/000579/000579.html).
 
 ## How to use Coleto
 
