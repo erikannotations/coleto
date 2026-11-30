@@ -1,4 +1,4 @@
-# Coleto v0.2.1 — Python dependencies
+# Coleto v0.2.2 — Python dependencies
 # Install with: pip install -r requirements.txt
 # Requires Python >= 3.9
 

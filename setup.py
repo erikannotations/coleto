@@ -3,7 +3,7 @@ from setuptools import setup, find_packages
 setup(
     packages=find_packages(),
     name="coleto",
-    version="0.2.0",
+    version="0.2.2",
     author="Christof Schöch and Erik Ketzan",
     author_email="erik.ketzan@kcl.ac.uk",
     description="A collation tool for the comparison of two variant texts.",

@@ -34,9 +34,11 @@ For full requirements and installation instructions, see the [user guide](docs/H
 
 Select `Frankenstein` as the dataset, `Frankenstein_1818.txt` as Version 1, `Frankenstein_1831.txt` as Version 2, and `en` as the language in the notebook or in `config.yaml`. The two complete editions are included in [the sample dataset](data/Frankenstein/input).
 
-Coleto shares its alignment model with Collatus. It pairs revised sentences by similarity, handles sentence splits and merges, and groups consecutive changed words into one edit. In new results, `combined` covers multiple typographical changes, `substitution` replaces the historical `tbc` label, and transpositions have category `other`. See the [alignment rules and benchmark counts](ALIGNMENT.md).
+## What's new in v0.2.2
 
-## What's new in v0.2.1
+Coleto now shares its alignment model with Collatus. It pairs revised sentences by similarity, handles sentence splits and merges, and groups consecutive changed words into one edit. In new results, `combined` covers multiple typographical changes, `substitution` replaces the historical `tbc` label, and transpositions have category `other`. See the [alignment rules and benchmark counts](ALIGNMENT.md).
+
+## Changes in v0.2.1
 
 Version 0.2.1 is a complete rewrite of v0.1.0. The core methodology — rule-based, classical methods, no machine learning — is unchanged.
 
@@ -69,6 +71,7 @@ Coleto is research software under active development.
 
 ### Version history
 
+* v0.2.2. Shared Coleto/Collatus alignment model, revised edit classifications, and a demo comparing the 1818 and 1831 editions of *Frankenstein*.
 * v0.2.1. Typed pipeline objects, in-memory data flow, `run-metadata.json`, matplotlib visualizations, cleaner CSV schema.
 * v0.2.0. Pure-Python pipeline, transposition detection, chapter tagging, Jupyter Notebook, consolidated codebase. DOI: forthcoming.
 * v0.1.0 (codename "Martian release"). First official release. DOI: [10.5281/zenodo.4569328](https://doi.org/10.5281/zenodo.4569328).

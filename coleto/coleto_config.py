@@ -29,7 +29,7 @@ import yaml
 
 from coleto import ColetoConfigError
 
-COLETO_VERSION = "0.2.1"
+COLETO_VERSION = "0.2.2"
 OUTPUT_SCHEMA_VERSION = "0.2.2"
 PAIRING_THRESHOLD = 0.4
 TRANSPOSITION_MIN_WORDS = 8

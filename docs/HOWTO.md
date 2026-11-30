@@ -1,4 +1,4 @@
-# HOW-TO for Coleto v0.2.1
+# HOW-TO for Coleto v0.2.2
 
 Coleto is a text comparison and collation tool written in Python. This document explains how to install and run Coleto, and describes all configuration options and output files.
 
